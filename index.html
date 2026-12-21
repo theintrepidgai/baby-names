@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Our daughter's name</title>
-<meta name="claude:search" content="A two-person baby name swipe app for girl names that work in both Farsi and English. Each person swipes right to love a name or left to pass, hears each name spoken, and swaps a short code to see the names both love. Cards show the name in English and Persian script with its meaning. Like a dating-app swipe deck for choosing a baby name.">
+<meta name="claude:search" content="A two-person baby name swipe app for girl names that work in both Farsi and English. Each person swipes right to love a name or left to pass, hears each name spoken, and names both people love appear as live matches. Cards show the name in English and Persian script with its meaning. Like a dating-app swipe deck for choosing a baby name.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&family=Vazirmatn:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#0f5f63,#082b2d);--card:light-dark(#fffaf6,#13383a);--ink:light-dark(#14262a,#f2ede7);--on:#f4efe8;--muted:light-dark(#5b6b6e,#a9bcbc);--rose:#e0435f;--teal:#1aa39a;--line:light-dark(#e6ddd3,#24504f);--panel:light-dark(#f6f1ea,#0d3335)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--on);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 header{max-width:560px;margin:auto;padding:20px 16px 8px;display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font:600 clamp(28px,6vw,40px)/1.05 Fraunces,Georgia,serif;margin:0}
@@ -63,24 +64,30 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
 .row input{flex:1 1 200px;min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
 .btn{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--rose);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
 .btn.alt{background:var(--teal)}
+.pick{max-width:560px;margin:auto;padding:16px}
+.lnk{background:none;border:0;color:#fff;text-decoration:underline;font:inherit;cursor:pointer;min-height:32px}
+.row .btn{flex:1}
 .note{color:#cfe3df;font-size:14px;margin:12px 2px}
 .who{font-size:14px;color:#cfe3df;text-align:right}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--rose);color:#fff;padding:12px 20px;border-radius:24px;font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,.3);opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body>
 <header>
 <div><h1>Our daughter's name</h1><p class="sub">200 names that live in both Farsi and English</p></div>
-<div class="who" id="who"></div>
+<div class="who"><span id="who"></span> <button id="switch" class="lnk" hidden>Switch</button></div>
 </header>
 <nav role="tablist">
 <button role="tab" id="t-swipe" aria-selected="true">Swipe</button>
 <button role="tab" id="t-match" aria-selected="false">Matches<span class="n" id="mc" hidden>0</span></button>
 <button role="tab" id="t-mine" aria-selected="false">My loves</button>
 </nav>
-<main>
+<div id="pick" class="pick" hidden><div class="box"><h2>Who's swiping?</h2><p>Pick your name once on each phone. Your swipes stay private until you both love a name.</p><div class="row"><button class="btn" data-who="parham">Parham</button><button class="btn alt" data-who="vicki">Vicki</button></div></div></div>
+<main id="app">
 <section class="view" id="v-swipe">
 <div id="deck"></div>
 <div class="ctl">
@@ -92,13 +99,11 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
 <p class="note" style="text-align:center">Swipe right or press → to love a name, left or ← to pass.</p>
 </section>
 <section class="view" id="v-match" hidden>
-<div class="box"><h2>Your code</h2><p>Send this to your partner after you swipe. It holds only the names you loved. Send a fresh one after more swiping.</p><div class="code" id="mycode"></div><div class="row"><button class="btn" id="share">Share link</button><button class="btn alt" id="copy">Copy code</button></div></div>
-<div class="box"><h2>Partner's code</h2><p>Paste the code your partner sent, or just open the link they shared.</p><div class="row"><input id="pcode" placeholder="Paste code here" autocomplete="off" aria-label="Partner's code"><button class="btn alt" id="pset">Compare</button></div></div>
 <p class="note" id="mnote">Names you both swiped right on show up here.</p>
 <ul class="list" id="ml"></ul>
 </section>
 <section class="view" id="v-mine" hidden>
-<p class="note">Every name you loved. Your swipes are saved in this browser on this device.</p>
+<p class="note">Every name you loved. Vicki only sees a name of yours once you both love it.</p>
 <ul class="list" id="yl"></ul>
 </section>
 </main>
@@ -108,39 +113,42 @@ const NAMES=[["Leila", "لیلا", "Night; the Leyli of Nezami's Leyli and Majnu
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// NAMES order is fixed forever: codes refer to names by position. Only append new names at the end.
+// NAMES order is fixed forever: votes are stored by position. Only append new names at the end.
 let seed=1402;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const ORDER=NAMES.map((r,i)=>i);for(let i=ORDER.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ORDER[i],ORDER[j]]=[ORDER[j],ORDER[i]]}
 const BY={},IDX={};NAMES.forEach((r,i)=>{BY[r[0]]=r;IDX[r[0]]=i});
 const TAG={both:'Used as-is in both languages',persian:'Persian, easy to say in English'};
+const PEOPLE={parham:'Parham',vicki:'Vicki'};
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let mine=ls.get('namevotes',{}),partner=ls.get('partnerloves',null),past=[],shown=new Set();
+const CONFIG={apiKey:"AIzaSyBLLKVn0xfgT9bY9Sa6d81F_YcTj6rg34w",authDomain:"baby-names-7504b.firebaseapp.com",databaseURL:"https://baby-names-7504b-default-rtdb.firebaseio.com",projectId:"baby-names-7504b",appId:"1:252343908108:web:e7831b606a4d3d1392bb29"};
+const ROOM='rooms/gol-7f3k9q/votes';
+let who=ls.get('who',null),votes={parham:{},vicki:{}},ready=false,ref=null,past=[],shown=null;
+const other=()=>who==='parham'?'vicki':'parham';
+const mine=()=>votes[who]||{};
+const voteOf=(p,n)=>{const v=(votes[p]||{})['n'+IDX[n]];return v===undefined?undefined:v};
 
 // --- speech ---
 const synth=window.speechSynthesis;let faVoice=null,enVoice=null;
 function pickVoices(){if(!synth)return;const vs=synth.getVoices();faVoice=vs.find(v=>/^fa/i.test(v.lang))||null;enVoice=vs.find(v=>/^en-US/i.test(v.lang)&&/Samantha|Google US|Aria|Jenny/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang))||null}
-if(synth){pickVoices();synth.addEventListener?.('voiceschanged',()=>{pickVoices();drawDeck()})}
+if(synth){pickVoices();synth.addEventListener?.('voiceschanged',()=>{const had=!!faVoice;pickVoices();if(!had&&faVoice)drawDeck()})}
 function speak(name,farsi){if(!synth)return;const r=BY[name];if(!r)return;synth.cancel();
   const u=new SpeechSynthesisUtterance(farsi?r[1]:r[4].replace(/-/g,'').toLowerCase());
   const v=farsi?faVoice:enVoice;if(v){u.voice=v;u.lang=v.lang}else u.lang=farsi?'fa-IR':'en-US';u.rate=farsi?.85:.8;synth.speak(u)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){e.stopPropagation();speak(b.dataset.say,b.dataset.fa==='1')}});
 
-// --- codes: a bitset of loved names, base64url ---
-function encode(){const b=new Uint8Array(Math.ceil(NAMES.length/8));for(const n in mine)if(mine[n]===1&&n in IDX){const i=IDX[n];b[i>>3]|=1<<(i&7)}let s='';b.forEach(x=>s+=String.fromCharCode(x));return 'n1'+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function decode(c){c=String(c||'').trim();const m=c.match(/n1([A-Za-z0-9_-]+)/);if(!m)return null;try{const s=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const out=[];for(let i=0;i<s.length*8&&i<NAMES.length;i++)if(s.charCodeAt(i>>3)&(1<<(i&7)))out.push(NAMES[i][0]);return out}catch(e){return null}}
-function shareURL(){return location.origin+location.pathname+'#'+encode()}
-
-function remaining(){return ORDER.map(i=>NAMES[i][0]).filter(n=>!(n in mine))}
+function remaining(){return ORDER.map(i=>NAMES[i][0]).filter(n=>voteOf(who,n)===undefined)}
 function speakBtns(n){return `<button class="spk" data-say="${esc(n)}" aria-label="Hear ${esc(n)}">▶ Hear it</button>`+(faVoice?`<button class="spk fa3" data-say="${esc(n)}" data-fa="1" aria-label="Hear in Farsi">▶ فارسی</button>`:'')}
 function cardHTML(r,cls){return `<div class="card ${cls}"><span class="stamp yes">LOVE</span><span class="stamp no">PASS</span><div class="fa">${esc(r[1])}</div><div class="en">${esc(r[0])}</div><div class="say">${esc(r[4])}</div><div class="m">${esc(r[2])}</div><div class="tag">${esc(TAG[r[3]])}</div>${cls==='top'?`<div>${speakBtns(r[0])}</div>`:''}</div>`}
 function drawDeck(){
-  const rem=remaining(),deck=$('deck'),done=NAMES.length-rem.length;
+  const deck=$('deck');$('undo').disabled=!past.length;
+  if(!ready){deck.innerHTML='';$('pt').textContent='Connecting…';return}
+  const rem=remaining(),done=NAMES.length-rem.length;
   $('pt').textContent=`${done} of ${NAMES.length} names seen`;
   $('pb').style.width=(done/NAMES.length*100)+'%';
-  $('undo').disabled=!past.length;
-  if(!rem.length){deck.innerHTML='<div class="empty"><div><h2 style="font:600 28px Fraunces,serif;margin:0 0 8px">You have seen all 200</h2><p>Open Matches to share your code and compare.</p></div></div>';return}
+  if(!rem.length){deck.innerHTML='<div class="empty"><div><h2 style="font:600 28px Fraunces,serif;margin:0 0 8px">You have seen all 200</h2><p>Check your matches.</p></div></div>';return}
+  const top=deck.querySelector('.top');if(top&&top.dataset.n===rem[0]&&!top.dataset.gone)return;
   deck.innerHTML=(rem[1]?cardHTML(BY[rem[1]],'back'):'')+cardHTML(BY[rem[0]],'top');
-  bindDrag(deck.querySelector('.top'),rem[0]);
+  const el=deck.querySelector('.top');el.dataset.n=rem[0];bindDrag(el,rem[0]);
 }
 function bindDrag(el,name){
   let x0=0,y0=0,dx=0,dy=0,down=false;
@@ -152,46 +160,57 @@ function bindDrag(el,name){
 }
 let busy=false;
 function fling(el,name,v){
-  if(!el||busy)return;busy=true;synth?.cancel();
+  if(!el||busy||!ready)return;busy=true;el.dataset.gone=1;synth?.cancel();
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.style.transition='transform .3s ease-in,opacity .3s';el.querySelector(v?'.yes':'.no').style.opacity=1;
   el.style.transform=`translate(${v?140:-140}vw,40px) rotate(${v?30:-30}deg)`;el.style.opacity=0;
-  setTimeout(()=>{busy=false;vote(name,v)},reduce?0:220);
+  setTimeout(()=>{busy=false;setVote(name,v);past.push(name)},reduce?0:220);
 }
-function vote(name,v){mine={...mine,[name]:v};past.push(name);ls.set('namevotes',mine);drawDeck();drawLists()}
-function undo(){const n=past.pop();if(!n)return;const c={...mine};delete c[n];mine=c;ls.set('namevotes',mine);drawDeck();drawLists()}
-function swipeTop(v){const el=document.querySelector('#deck .top'),rem=remaining();if(el&&rem[0])fling(el,rem[0],v)}
+function setVote(name,v){const k='n'+IDX[name];votes[who]={...mine()};if(v===null)delete votes[who][k];else votes[who][k]=v;drawDeck();drawLists();
+  ref.child(who+'/'+k).set(v).catch(()=>toast('Could not save. Check your connection.'))}
+function undo(){const n=past.pop();if(n)setVote(n,null)}
+function swipeTop(v){const el=document.querySelector('#deck .top');if(el&&el.dataset.n)fling(el,el.dataset.n,v)}
 $('yes').addEventListener('click',()=>swipeTop(1));
 $('no').addEventListener('click',()=>swipeTop(0));
 $('undo').addEventListener('click',undo);
-addEventListener('keydown',e=>{if($('v-swipe').hidden||e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')swipeTop(1);else if(e.key==='ArrowLeft')swipeTop(0);else if(e.key===' '){e.preventDefault();const r=remaining()[0];if(r)speak(r)}else if((e.key==='z'&&(e.metaKey||e.ctrlKey))||e.key==='Backspace')undo()});
+addEventListener('keydown',e=>{if($('v-swipe').hidden||$('app').hidden||e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')swipeTop(1);else if(e.key==='ArrowLeft')swipeTop(0);else if(e.key===' '){e.preventDefault();const r=remaining()[0];if(r)speak(r)}else if((e.key==='z'&&(e.metaKey||e.ctrlKey))||e.key==='Backspace')undo()});
 
 function tab(t){for(const u of ['swipe','match','mine']){$('t-'+u).setAttribute('aria-selected',u===t);$('v-'+u).hidden=u!==t}}
 for(const t of ['swipe','match','mine'])$('t-'+t).addEventListener('click',()=>tab(t));
 
 function li(n,btn){const r=BY[n];if(!r)return'';return `<li><b>${esc(r[0])}</b><span class="fa2">${esc(r[1])}</span><span class="grow"></span><button data-say="${esc(r[0])}" aria-label="Hear ${esc(r[0])}">▶</button>${btn}<span class="mm">${esc(r[4])} · ${esc(r[2])}</span></li>`}
 function drawLists(){
-  const loves=ORDER.map(i=>NAMES[i][0]).filter(n=>mine[n]===1);
-  $('mycode').textContent=encode();
-  const pl=new Set(partner||[]);
-  const matches=partner?loves.filter(n=>pl.has(n)):[];
+  if(!ready||!who)return;
+  const o=other(),all=ORDER.map(i=>NAMES[i][0]);
+  const loves=all.filter(n=>voteOf(who,n)===1);
+  const matches=loves.filter(n=>voteOf(o,n)===1);
+  const oSeen=Object.keys(votes[o]||{}).length;
   $('mc').hidden=!matches.length;$('mc').textContent=matches.length;
-  $('mnote').textContent=!partner?'Your matches show up here once you add your partner\'s code.':matches.length?`${matches.length} name${matches.length>1?'s':''} you both love (your partner loved ${pl.size}).`:`No matches yet. Your partner loved ${pl.size} names so far. Keep swiping.`;
+  $('mnote').textContent=(matches.length?`${matches.length} name${matches.length>1?'s':''} you both love. `:'No matches yet. ')+(oSeen?`${PEOPLE[o]} has seen ${oSeen} of ${NAMES.length}.`:`${PEOPLE[o]} hasn't started swiping yet.`);
   $('ml').innerHTML=matches.map(n=>li(n,'')).join('');$('ml').hidden=!matches.length;
   $('yl').innerHTML=loves.length?loves.map(n=>li(n,`<button data-n="${esc(n)}">Change to pass</button>`)).join(''):'<li>No loves yet.</li>';
-  const fresh=matches.filter(n=>!shown.has(n));if(shown.size&&fresh.length)toast(`It's a match: ${fresh[fresh.length-1]}`);
-  matches.forEach(n=>shown.add(n));
+  if(shown){const fresh=matches.filter(n=>!shown.has(n));if(fresh.length)toast(`It's a match: ${fresh[fresh.length-1]}!`)}
+  shown=new Set(matches);
 }
-$('yl').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b)return;mine={...mine,[b.dataset.n]:0};ls.set('namevotes',mine);drawLists()});
-function setPartner(code,quiet){const p=decode(code);if(!p){toast('That code does not look right.');return false}partner=p;ls.set('partnerloves',p);shown=new Set();drawLists();if(!quiet)toast(`Partner's code added: ${p.length} loved names`);return true}
-$('pset').addEventListener('click',()=>{if(setPartner($('pcode').value))$('pcode').value=''});
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(encode());toast('Code copied')}catch(e){toast('Select the code and copy it')}});
-$('share').addEventListener('click',async()=>{const url=shareURL();if(navigator.share){try{await navigator.share({title:"Our daughter's name",text:'Here are the names I loved. Open this to swipe and see our matches:',url});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('Link copied. Text it to your partner.')}catch(e){toast('Copy the code above instead')}});
+$('yl').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)setVote(b.dataset.n,0)});
 let tt;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
 
-function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(/n1[A-Za-z0-9_-]+/.test(h)){if(setPartner(h))tab('match');history.replaceState(null,'',location.pathname)}}
-addEventListener('hashchange',fromHash);
-drawDeck();drawLists();fromHash();
+function choose(w){who=w;ls.set('who',w);shown=null;past=[];show()}
+document.querySelectorAll('[data-who]').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.who)));
+$('switch').addEventListener('click',()=>{who=null;ls.set('who',null);show()});
+function show(){
+  $('pick').hidden=!!who;$('app').hidden=!who;document.querySelector('nav').hidden=!who;$('switch').hidden=!who;
+  $('who').textContent=who?`Swiping as ${PEOPLE[who]}`:'';
+  drawDeck();drawLists();
+}
+
+function connect(){
+  if(!window.firebase){$('pt').textContent='Could not load. Check your connection and reload.';return}
+  firebase.initializeApp(CONFIG);ref=firebase.database().ref(ROOM);
+  const slow=setTimeout(()=>{if(!ready)$('pt').textContent='Still connecting… check your connection.'},10000);
+  ref.on('value',snap=>{clearTimeout(slow);const d=snap.val()||{};votes={parham:d.parham||{},vicki:d.vicki||{}};ready=true;drawDeck();drawLists()},()=>{$('pt').textContent='Could not reach the database.'});
+}
+show();connect();
 }
 </script>
 </body>
