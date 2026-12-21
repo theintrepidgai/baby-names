@@ -138,7 +138,7 @@ const mine=()=>votes[who]||{};
 const voteOf=(p,n)=>{const v=(votes[p]||{})['n'+IDX[n]];return v===undefined?undefined:v};
 
 function remaining(){return ORDER.map(i=>NAMES[i][0]).filter(n=>voteOf(who,n)===undefined)}
-function cardHTML(r,cls){return `<div class="card ${cls}"><span class="stamp yes">LOVE</span><span class="stamp no">PASS</span><span class="stamp mb">MAYBE</span><div class="fa">${esc(r[1])}</div><div class="en">${esc(r[0])}</div><div class="m">${esc(r[2])}</div><div class="mf" dir="rtl">${esc(r[5])}</div><div class="tag">${esc(TAG[r[3]])}</div></div>`}
+function cardHTML(r,cls){return `<div class="card ${cls}"><span class="stamp yes">LOVE</span><span class="stamp no">PASS</span><span class="stamp mb">MAYBE</span><div class="fa">${esc(r[1])}</div><div class="en">${esc(r[0])}</div><div class="say">${esc(r[4])}</div><div class="m">${esc(r[2])}</div><div class="mf" dir="rtl">${esc(r[5])}</div><div class="tag">${esc(TAG[r[3]])}</div></div>`}
 function drawDeck(){
   const deck=$('deck');$('undo').disabled=!past.length;
   if(!ready){deck.innerHTML='';$('pt').textContent='Connecting…';return}
@@ -179,7 +179,7 @@ addEventListener('keydown',e=>{if($('v-swipe').hidden||$('app').hidden||e.target
 function tab(t){for(const u of ['swipe','match','mine']){$('t-'+u).setAttribute('aria-selected',u===t);$('v-'+u).hidden=u!==t}}
 for(const t of ['swipe','match','mine'])$('t-'+t).addEventListener('click',()=>tab(t));
 
-function li(n,btn){const r=BY[n];if(!r)return'';return `<li><b>${esc(r[0])}</b><span class="fa2">${esc(r[1])}</span><span class="grow"></span>${btn}<span class="mm">${esc(r[2])}</span><span class="mm mf2" dir="rtl">${esc(r[5])}</span></li>`}
+function li(n,btn){const r=BY[n];if(!r)return'';return `<li><b>${esc(r[0])}</b><span class="fa2">${esc(r[1])}</span><span class="grow"></span>${btn}<span class="mm">${esc(r[4])} · ${esc(r[2])}</span><span class="mm mf2" dir="rtl">${esc(r[5])}</span></li>`}
 function drawLists(){
   if(!ready||!who)return;
   const o=other(),all=ORDER.map(i=>NAMES[i][0]);
