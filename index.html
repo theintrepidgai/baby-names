@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our daughter's name</title>
+<meta name="claude:search" content="A two-person baby name swipe app for girl names that work in both Farsi and English. Each person swipes right to love a name or left to pass, hears each name spoken, and swaps a short code to see the names both love. Cards show the name in English and Persian script with its meaning. Like a dating-app swipe deck for choosing a baby name.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&family=Vazirmatn:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0f5f63,#082b2d);--card:light-dark(#fffaf6,#13383a);--ink:light-dark(#14262a,#f2ede7);--on:#f4efe8;--muted:light-dark(#5b6b6e,#a9bcbc);--rose:#e0435f;--teal:#1aa39a;--line:light-dark(#e6ddd3,#24504f);--panel:light-dark(#f6f1ea,#0d3335)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+header{max-width:560px;margin:auto;padding:20px 16px 8px;display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:600 clamp(28px,6vw,40px)/1.05 Fraunces,Georgia,serif;margin:0}
+.sub{color:#cfe3df;font-size:14px;margin:4px 0 0}
+nav{max-width:560px;margin:8px auto 0;padding:0 16px;display:flex;gap:6px}
+nav button{flex:1;min-height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.12);color:var(--on);font:600 15px Inter,sans-serif;cursor:pointer}
+nav button[aria-selected=true]{background:var(--on);color:#0f3b3d}
+nav .n[hidden]{display:none}
+nav .n{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--rose);color:#fff;font-size:12px;line-height:20px}
+main{max-width:560px;margin:auto;padding:16px}
+.view[hidden]{display:none}
+#deck{position:relative;height:min(62vh,460px);touch-action:none}
+.card{position:absolute;inset:0;background:var(--card);color:var(--ink);border-radius:28px;box-shadow:0 18px 40px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;user-select:none;cursor:grab;will-change:transform}
+.card.back{transform:scale(.95) translateY(14px);opacity:.7}
+.card .fa{font:600 clamp(34px,9vw,52px)/1.3 Vazirmatn,sans-serif;color:var(--teal);direction:rtl}
+.card .en{font:600 clamp(48px,13vw,76px)/1 Fraunces,Georgia,serif;margin:6px 0 14px}
+.say{font-size:15px;color:var(--muted);margin:-6px 0 10px;letter-spacing:.02em}
+.spk{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;margin:14px 4px 0;border:0;border-radius:20px;background:var(--teal);color:#fff;font:600 14px Inter,sans-serif;cursor:pointer}
+.spk.fa3{background:var(--panel);color:var(--ink)}
+.card .m{font-size:17px;max-width:32ch;color:var(--muted)}
+.tag{margin-top:18px;font-size:13px;font-weight:600;padding:5px 12px;border-radius:14px;background:var(--panel);color:var(--muted)}
+.stamp{position:absolute;top:26px;font:700 26px Inter,sans-serif;padding:4px 14px;border:4px solid;border-radius:10px;opacity:0}
+.stamp.yes{left:22px;color:var(--teal);transform:rotate(-14deg)}
+.stamp.no{right:22px;color:var(--rose);transform:rotate(14deg)}
+.ctl{display:flex;justify-content:center;align-items:center;gap:22px;margin:22px 0 8px}
+.ctl button{border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+#no,#yes{width:72px;height:72px;font-size:32px;background:var(--on)}
+#no{color:var(--rose)}#yes{color:var(--teal)}
+#undo{width:48px;height:48px;font-size:20px;background:rgba(255,255,255,.18);color:var(--on)}
+#undo:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
+.prog{text-align:center;color:#cfe3df;font-size:14px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin:8px auto 0;max-width:240px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--on)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;border:2px dashed rgba(255,255,255,.3);border-radius:28px}
+.list{background:var(--card);color:var(--ink);border-radius:22px;padding:6px 0;margin:0;list-style:none}
+.list li{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list b{font:600 22px Fraunces,Georgia,serif}
+.list .fa2{font:600 19px Vazirmatn,sans-serif;color:var(--teal)}
+.list .mm{color:var(--muted);font-size:14px;flex:1 1 100%}
+.list .grow{flex:1}
+.list li{flex-wrap:wrap}
+.list button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:transparent;color:var(--muted);font:500 13px Inter,sans-serif;cursor:pointer}
+.box{background:var(--card);color:var(--ink);border-radius:22px;padding:18px;margin-bottom:16px}
+.box h2{font:600 22px Fraunces,Georgia,serif;margin:0 0 6px}
+.box p{margin:0 0 10px;color:var(--muted);font-size:15px}
+.code{font:600 15px ui-monospace,monospace;word-break:break-all;background:var(--panel);padding:10px 12px;border-radius:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input{flex:1 1 200px;min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--rose);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
+.btn.alt{background:var(--teal)}
+.note{color:#cfe3df;font-size:14px;margin:12px 2px}
+.who{font-size:14px;color:#cfe3df;text-align:right}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--rose);color:#fff;padding:12px 20px;border-radius:24px;font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,.3);opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<div><h1>Our daughter's name</h1><p class="sub">200 names that live in both Farsi and English</p></div>
+<div class="who" id="who"></div>
+</header>
+<nav role="tablist">
+<button role="tab" id="t-swipe" aria-selected="true">Swipe</button>
+<button role="tab" id="t-match" aria-selected="false">Matches<span class="n" id="mc" hidden>0</span></button>
+<button role="tab" id="t-mine" aria-selected="false">My loves</button>
+</nav>
+<main>
+<section class="view" id="v-swipe">
+<div id="deck"></div>
+<div class="ctl">
+<button id="no" aria-label="Pass">✕</button>
+<button id="undo" aria-label="Undo last swipe" disabled>↶</button>
+<button id="yes" aria-label="Love it">♥</button>
+</div>
+<div class="prog"><span id="pt">Loading…</span><div class="bar"><i id="pb" style="width:0"></i></div></div>
+<p class="note" style="text-align:center">Swipe right or press → to love a name, left or ← to pass.</p>
+</section>
+<section class="view" id="v-match" hidden>
+<div class="box"><h2>Your code</h2><p>Send this to your partner after you swipe. It holds only the names you loved. Send a fresh one after more swiping.</p><div class="code" id="mycode"></div><div class="row"><button class="btn" id="share">Share link</button><button class="btn alt" id="copy">Copy code</button></div></div>
+<div class="box"><h2>Partner's code</h2><p>Paste the code your partner sent, or just open the link they shared.</p><div class="row"><input id="pcode" placeholder="Paste code here" autocomplete="off" aria-label="Partner's code"><button class="btn alt" id="pset">Compare</button></div></div>
+<p class="note" id="mnote">Names you both swiped right on show up here.</p>
+<ul class="list" id="ml"></ul>
+</section>
+<section class="view" id="v-mine" hidden>
+<p class="note">Every name you loved. Your swipes are saved in this browser on this device.</p>
+<ul class="list" id="yl"></ul>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const NAMES=[["Leila", "لیلا", "Night; the Leyli of Nezami's Leyli and Majnun", "both", "lay-LAH"], ["Layla", "لیلا", "Same name, the spelling most common in the US", "both", "LAY-lah"], ["Sara", "سارا", "Pure; princess", "both", "SAH-rah"], ["Mina", "مینا", "Azure blue; enamel glass", "both", "mee-NAH"], ["Nina", "نینا", "Loved in Iran and across Europe and the US", "both", "nee-NAH"], ["Dena", "دنا", "Dena, the high peak of the Zagros mountains", "both", "DEH-nah"], ["Dina", "دینا", "Short and classic in both cultures", "both", "DEE-nah"], ["Tara", "تارا", "Star", "both", "TAH-rah"], ["Ava", "آوا", "Voice, sound", "both", "ah-VAH"], ["Ariana", "آریانا", "Noble; of the Aryan lands", "both", "ah-ree-AH-nah"], ["Aria", "آریا", "Noble", "both", "AH-ree-ah"], ["Yasmin", "یاسمین", "Jasmine flower", "both", "yas-MEEN"], ["Jasmine", "یاسمن", "English form of the Persian yasaman, jasmine", "both", "JAZ-min"], ["Roxana", "رکسانا", "Little light, from Roshanak; wife of Alexander", "both", "rok-SAH-nah"], ["Roxanne", "رکسان", "English form of Roxana, from Persian Roshanak", "both", "rok-SAN"], ["Dana", "دانا", "Wise, knowing", "both", "dah-NAH"], ["Mona", "مونا", "Popular in Iran and the West", "both", "MOH-nah"], ["Laleh", "لاله", "Tulip", "persian", "lah-LEH"], ["Lily", "لیلی", "Lily; also the Persian Leyli", "both", "LIL-ee"], ["Neda", "ندا", "Call, voice", "persian", "neh-DAH"], ["Shirin", "شیرین", "Sweet; heroine of Khosrow and Shirin", "persian", "shee-REEN"], ["Parisa", "پریسا", "Fairy-like", "persian", "pah-ree-SAH"], ["Nazanin", "نازنین", "Sweet, delicate, dear", "persian", "nah-zah-NEEN"], ["Bahar", "بهار", "Spring", "persian", "bah-HAR"], ["Roya", "رویا", "Dream", "persian", "roh-YAH"], ["Saba", "صبا", "Morning breeze", "persian", "sah-BAH"], ["Sima", "سیما", "Face, countenance", "persian", "see-MAH"], ["Nasrin", "نسرین", "Wild rose", "persian", "nas-REEN"], ["Soraya", "ثریا", "The Pleiades", "both", "so-RAI-ah"], ["Shadi", "شادی", "Joy", "persian", "shah-DEE"], ["Donya", "دنیا", "World", "persian", "don-YAH"], ["Anahita", "آناهیتا", "Ancient Persian goddess of water", "persian", "ah-nah-HEE-tah"], ["Ana", "آنا", "Short, simple and used in both", "both", "AH-nah"], ["Asal", "عسل", "Honey", "persian", "ah-SAL"], ["Golnar", "گلنار", "Pomegranate blossom", "persian", "gol-NAR"], ["Gisoo", "گیسو", "Long flowing hair", "persian", "gee-SOO"], ["Hana", "حنا", "Henna", "both", "hah-NAH"], ["Aida", "آیدا", "Popular in Iran; also the Verdi opera", "both", "ai-DAH"], ["Elham", "الهام", "Inspiration", "persian", "el-HAM"], ["Elnaz", "الناز", "Grace, pride of the people", "persian", "el-NAZ"], ["Mahsa", "مهسا", "Like the moon", "persian", "mah-SAH"], ["Mahta", "مهتا", "Moon-like, peerless", "persian", "mah-TAH"], ["Mahtab", "مهتاب", "Moonlight", "persian", "mah-TAHB"], ["Maya", "مایا", "Popular in Iran and the West", "both", "MAH-yah"], ["Nava", "نوا", "Melody", "both", "nah-VAH"], ["Nika", "نیکا", "Good, virtuous", "both", "nee-KAH"], ["Nikki", "نیکی", "Goodness, kindness", "both", "NIK-ee"], ["Niloufar", "نیلوفر", "Water lily, lotus", "persian", "nee-loo-FAR"], ["Nilou", "نیلو", "Short for Niloufar, water lily", "persian", "nee-LOO"], ["Rana", "رعنا", "Graceful, tall and lovely", "both", "rah-NAH"], ["Samira", "سمیرا", "Companion in evening conversation", "both", "sah-MEE-rah"], ["Sanaz", "ساناز", "Graceful, charming", "persian", "sah-NAZ"], ["Sepideh", "سپیده", "Dawn", "persian", "seh-pee-DEH"], ["Setareh", "ستاره", "Star", "persian", "seh-tah-REH"], ["Esther", "استر", "Star; the Persian queen of the Book of Esther", "both", "ES-ter"], ["Shabnam", "شبنم", "Dew", "persian", "shab-NAM"], ["Simin", "سیمین", "Silvery", "persian", "see-MEEN"], ["Taraneh", "ترانه", "Song", "persian", "tah-rah-NEH"], ["Yasna", "یسنا", "Worship; a Zoroastrian sacred text", "persian", "yas-NAH"], ["Zara", "زارا", "Bright, blooming", "both", "ZAH-rah"], ["Ziba", "زیبا", "Beautiful", "persian", "zee-BAH"], ["Mitra", "میترا", "Mithra: light, friendship, covenant", "both", "meet-RAH"], ["Kimia", "کیمیا", "Alchemy; something rare and precious", "persian", "kee-mee-AH"], ["Melika", "ملیکا", "Queen", "persian", "meh-LEE-kah"], ["Mahin", "مهین", "Noble, greatest", "persian", "mah-HEEN"], ["Mahnaz", "مهناز", "Grace of the moon", "persian", "mah-NAZ"], ["Hasti", "هستی", "Existence, being", "persian", "has-TEE"], ["Helia", "هلیا", "Sun, from the Greek helios", "both", "heh-LEE-ah"], ["Delara", "دلارا", "Adorner of the heart", "persian", "deh-lah-RAH"], ["Diba", "دیبا", "Silk brocade", "persian", "dee-BAH"], ["Atoosa", "آتوسا", "Atossa, Achaemenid queen, daughter of Cyrus", "persian", "ah-too-SAH"], ["Arezoo", "آرزو", "Wish", "persian", "ah-reh-ZOO"], ["Azadeh", "آزاده", "Free, noble-minded", "persian", "ah-zah-DEH"], ["Armita", "آرمیتا", "Devotion; from the Zoroastrian Armaiti", "persian", "ar-mee-TAH"], ["Bita", "بیتا", "Unique, one of a kind", "persian", "bee-TAH"], ["Bahareh", "بهاره", "Of the spring", "persian", "bah-hah-REH"], ["Elmira", "المیرا", "Popular in Iran and Eastern Europe", "both", "el-MEE-rah"], ["Farah", "فرح", "Joy", "both", "fah-RAH"], ["Farideh", "فریده", "Unique, precious", "persian", "fah-ree-DEH"], ["Fereshteh", "فرشته", "Angel", "persian", "feh-resh-TEH"], ["Golsa", "گلسا", "Like a flower", "persian", "gol-SAH"], ["Haleh", "هاله", "Halo", "persian", "hah-LEH"], ["Jaleh", "ژاله", "Dew; hail", "persian", "zhah-LEH"], ["Kiana", "کیانا", "Royal; of the Kayanian kings", "both", "kee-AH-nah"], ["Lida", "لیدا", "Short and soft; used in Iran and Europe", "both", "LEE-dah"], ["Mana", "مانا", "Lasting, eternal", "persian", "mah-NAH"], ["Marjan", "مرجان", "Coral", "persian", "mar-JAHN"], ["Maryam", "مریم", "Mary; also the Persian name for tuberose", "both", "mar-YAM"], ["Minoo", "مینو", "Paradise", "persian", "mee-NOO"], ["Mojdeh", "مژده", "Good news", "persian", "mozh-DEH"], ["Nahid", "ناهید", "Venus; another name for Anahita", "persian", "nah-HEED"], ["Naz", "ناز", "Grace, charm", "persian", "NAHZ"], ["Negar", "نگار", "Beloved; a painted image", "persian", "neh-GAR"], ["Negin", "نگین", "Gemstone set in a ring", "persian", "neh-GEEN"], ["Noosha", "نوشا", "Sweet, delightful", "persian", "noo-SHAH"], ["Pari", "پری", "Fairy", "persian", "pah-REE"], ["Parastoo", "پرستو", "Swallow (the bird)", "persian", "pah-ras-TOO"], ["Parvaneh", "پروانه", "Butterfly", "persian", "par-vah-NEH"], ["Roshanak", "روشنک", "Little light; source of the name Roxana", "persian", "roh-shah-NAK"], ["Sahar", "سحر", "Dawn", "both", "sah-HAR"], ["Samin", "ثمین", "Precious", "persian", "sah-MEEN"], ["Sarina", "سارینا", "A modern Iranian favorite", "both", "sah-REE-nah"], ["Shiva", "شیوا", "Eloquent", "persian", "shee-VAH"], ["Shaya", "شایا", "Worthy", "persian", "shah-YAH"], ["Soha", "سها", "A faint star in the Big Dipper", "persian", "soh-HAH"], ["Sonia", "سونیا", "Used widely in Iran and the West", "both", "SOHN-yah"], ["Tina", "تینا", "Short and bright; used in both", "both", "TEE-nah"], ["Yalda", "یلدا", "The longest night of the year, a Persian celebration", "persian", "yal-DAH"], ["Mehrnaz", "مهرناز", "Grace of love and the sun", "persian", "mehr-NAZ"], ["Daria", "داریا", "Sea; feminine of Dariush", "both", "DAH-ree-ah"], ["Darya", "دریا", "Sea", "persian", "dar-YAH"], ["Anita", "آنیتا", "Popular in Iran and the West", "both", "ah-NEE-tah"], ["Nadia", "نادیا", "Used widely in both", "both", "NAH-dee-ah"], ["Diana", "دیانا", "Used widely in both", "both", "dee-AH-nah"], ["Sofia", "سوفیا", "Wisdom; used in Iran and the West", "both", "so-FEE-ah"], ["Sana", "سنا", "Brilliance, radiance", "both", "sah-NAH"], ["Kamelia", "کاملیا", "Camellia flower", "both", "kah-MEH-lee-ah"], ["Elsa", "السا", "Popular in Iran and the West", "both", "EL-sah"], ["Elina", "الینا", "A modern favorite in Iran and Europe", "both", "eh-LEE-nah"], ["Nila", "نیلا", "Indigo blue", "both", "nee-LAH"], ["Romina", "رومینا", "A modern Iranian favorite; also Italian", "both", "roh-MEE-nah"], ["Sheila", "شیلا", "Popular in Iran and the West", "both", "SHEE-lah"], ["Delaram", "دلارام", "Heart's ease, beloved", "persian", "deh-lah-RAHM"], ["Afsaneh", "افسانه", "Legend, fable", "persian", "af-sah-NEH"], ["Azar", "آذر", "Fire", "persian", "ah-ZAR"], ["Azin", "آذین", "Ornament, decoration", "persian", "ah-ZEEN"], ["Baran", "باران", "Rain", "persian", "bah-RAHN"], ["Ghazal", "غزل", "Lyric love poem", "persian", "gah-ZAL"], ["Golshan", "گلشن", "Flower garden", "persian", "gol-SHAN"], ["Homa", "هما", "The mythical bird of good fortune", "persian", "hoh-MAH"], ["Katayoun", "کتایون", "Princess of the Shahnameh, mother of Esfandiar", "persian", "kah-tah-YOON"], ["Mahdis", "مهدیس", "Moon-like", "persian", "mah-DEES"], ["Mahroo", "مهرو", "Moon-faced", "persian", "mah-ROO"], ["Mehrsa", "مهرسا", "Like the sun", "persian", "mehr-SAH"], ["Morvarid", "مروارید", "Pearl", "persian", "mor-vah-REED"], ["Nafas", "نفس", "Breath; a word for someone dearly loved", "persian", "nah-FAS"], ["Nastaran", "نسترن", "Eglantine, wild rose", "persian", "nas-tah-RAN"], ["Niyousha", "نیوشا", "Attentive listener", "persian", "nee-yoo-SHAH"], ["Pegah", "پگاه", "Early dawn", "persian", "peh-GAH"], ["Pantea", "پانته‌آ", "Panthea, an Achaemenid noblewoman of legend", "both", "pan-teh-AH"], ["Paria", "پریا", "Fairy-like", "both", "pah-ree-AH"], ["Rozita", "رزیتا", "Little rose", "both", "roh-ZEE-tah"], ["Sadaf", "صدف", "Seashell; pearl oyster", "persian", "sah-DAF"], ["Sayeh", "سایه", "Shade, shadow", "persian", "sah-YEH"], ["Shahrzad", "شهرزاد", "Scheherazade, teller of the 1001 Nights", "persian", "shahr-ZAD"], ["Scheherazade", "شهرزاد", "The English spelling of Shahrzad", "both", "sheh-HEH-rah-zahd"], ["Shahla", "شهلا", "Dark-blue-eyed", "persian", "shah-LAH"], ["Termeh", "ترمه", "Persian silk brocade", "persian", "ter-MEH"], ["Vida", "ویدا", "Visible, clear; also \"life\" in Spanish", "both", "vee-DAH"], ["Yekta", "یکتا", "Unique, one and only", "persian", "yek-TAH"], ["Zohreh", "زهره", "Venus", "persian", "zoh-REH"], ["Zarin", "زرین", "Golden", "persian", "zah-REEN"], ["Mahi", "ماهی", "Moon-like; a sweet pet name", "persian", "mah-HEE"], ["Mehr", "مهر", "Love; the sun", "persian", "MEHR"], ["Yara", "یارا", "Strength, ability", "both", "yah-RAH"], ["Aylin", "آیلین", "Halo of the moon", "both", "ai-LEEN"], ["Tannaz", "طناز", "Charming, playful", "persian", "tan-NAZ"], ["Mahshid", "مهشید", "Moonlight", "persian", "mah-SHEED"], ["Raha", "رها", "Free", "persian", "rah-HAH"], ["Atena", "آتنا", "Athena; a long-time favorite in Iran", "both", "ah-TEH-nah"], ["Melina", "ملینا", "A modern Iranian favorite; also Greek", "both", "meh-LEE-nah"], ["Leili", "لیلی", "Persian spelling of Leila, the heroine of Nezami", "persian", "lay-LEE"], ["Anoush", "انوش", "Immortal, eternal; also Armenian \"sweet\"", "both", "ah-NOOSH"], ["Rosa", "رزا", "Rose", "both", "ROH-zah"], ["Gelareh", "گلاره", "Pupil of the eye, cherished", "persian", "geh-lah-REH"], ["Ladan", "لادن", "Nasturtium flower", "persian", "lah-DAN"], ["Lilia", "لیلیا", "Lily; used in both", "both", "LIL-ee-ah"], ["Hila", "هیلا", "Halo of light", "both", "hee-LAH"], ["Iliana", "ایلیانا", "Bright; used in both", "both", "ee-lee-AH-nah"], ["Nelly", "نلی", "Short and sweet; used in both", "both", "NEL-ee"], ["Shaghayegh", "شقایق", "Red poppy", "persian", "shah-ghah-YEGH"], ["Avin", "آوین", "Love (Kurdish); used across Iran", "both", "ah-VEEN"], ["Avina", "آوینا", "Pure, clear water", "persian", "ah-VEE-nah"], ["Elaheh", "الهه", "Goddess", "persian", "eh-lah-HEH"], ["Ellie", "الی", "Short for Elaheh or Elham; easy in English", "both", "EL-ee"], ["Fariba", "فریبا", "Enchanting", "persian", "fah-ree-BAH"], ["Golnaz", "گلناز", "Grace of a flower", "persian", "gol-NAZ"], ["Mahya", "مهیا", "Ready, prepared", "persian", "mah-YAH"], ["Mojgan", "مژگان", "Eyelashes", "persian", "mozh-GAN"], ["Narges", "نرگس", "Narcissus flower", "persian", "nar-GES"], ["Parmis", "پرمیس", "Sweet, delightful", "persian", "par-MEES"], ["Rasta", "رستا", "Upright, truthful", "persian", "ras-TAH"], ["Saghi", "ساقی", "Cupbearer in Persian poetry", "persian", "sah-GHEE"], ["Sanam", "صنم", "Idol, beloved", "persian", "sah-NAM"], ["Sheida", "شیدا", "Lovestruck, devoted", "persian", "shey-DAH"], ["Tarlan", "ترلان", "Falcon; brave", "persian", "tar-LAN"], ["Arnika", "آرنیکا", "Arnica flower; a modern favorite", "both", "ar-NEE-kah"], ["Kiara", "کیارا", "Bright, clear; used in both", "both", "kee-AH-rah"], ["Liana", "لیانا", "A soft modern name used in both", "both", "lee-AH-nah"], ["Selena", "سلنا", "Moon; used in both", "both", "seh-LEE-nah"], ["Lara", "لارا", "Popular in Iran and the West", "both", "LAH-rah"], ["Maral", "مارال", "Deer; doe", "persian", "mah-RAL"], ["Golbahar", "گلبهار", "Spring blossom", "persian", "gol-bah-HAR"], ["Mehrangiz", "مهرانگیز", "One who stirs love", "persian", "meh-ran-GEEZ"], ["Nazila", "نازیلا", "Graceful, delicate", "persian", "nah-ZEE-lah"], ["Afarin", "آفرین", "Praise; bravo", "persian", "ah-fah-REEN"], ["Dorna", "درنا", "Crane (the bird)", "persian", "dor-NAH"], ["Behnaz", "بهناز", "Finest grace", "persian", "beh-NAZ"], ["Pouneh", "پونه", "Wild mint", "persian", "poo-NEH"], ["Shokoufeh", "شکوفه", "Blossom", "persian", "sho-koo-FEH"]];
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// NAMES order is fixed forever: codes refer to names by position. Only append new names at the end.
+let seed=1402;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const ORDER=NAMES.map((r,i)=>i);for(let i=ORDER.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ORDER[i],ORDER[j]]=[ORDER[j],ORDER[i]]}
+const BY={},IDX={};NAMES.forEach((r,i)=>{BY[r[0]]=r;IDX[r[0]]=i});
+const TAG={both:'Used as-is in both languages',persian:'Persian, easy to say in English'};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let mine=ls.get('namevotes',{}),partner=ls.get('partnerloves',null),past=[],shown=new Set();
+
+// --- speech ---
+const synth=window.speechSynthesis;let faVoice=null,enVoice=null;
+function pickVoices(){if(!synth)return;const vs=synth.getVoices();faVoice=vs.find(v=>/^fa/i.test(v.lang))||null;enVoice=vs.find(v=>/^en-US/i.test(v.lang)&&/Samantha|Google US|Aria|Jenny/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang))||null}
+if(synth){pickVoices();synth.addEventListener?.('voiceschanged',()=>{pickVoices();drawDeck()})}
+function speak(name,farsi){if(!synth)return;const r=BY[name];if(!r)return;synth.cancel();
+  const u=new SpeechSynthesisUtterance(farsi?r[1]:r[4].replace(/-/g,'').toLowerCase());
+  const v=farsi?faVoice:enVoice;if(v){u.voice=v;u.lang=v.lang}else u.lang=farsi?'fa-IR':'en-US';u.rate=farsi?.85:.8;synth.speak(u)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){e.stopPropagation();speak(b.dataset.say,b.dataset.fa==='1')}});
+
+// --- codes: a bitset of loved names, base64url ---
+function encode(){const b=new Uint8Array(Math.ceil(NAMES.length/8));for(const n in mine)if(mine[n]===1&&n in IDX){const i=IDX[n];b[i>>3]|=1<<(i&7)}let s='';b.forEach(x=>s+=String.fromCharCode(x));return 'n1'+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function decode(c){c=String(c||'').trim();const m=c.match(/n1([A-Za-z0-9_-]+)/);if(!m)return null;try{const s=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const out=[];for(let i=0;i<s.length*8&&i<NAMES.length;i++)if(s.charCodeAt(i>>3)&(1<<(i&7)))out.push(NAMES[i][0]);return out}catch(e){return null}}
+function shareURL(){return location.origin+location.pathname+'#'+encode()}
+
+function remaining(){return ORDER.map(i=>NAMES[i][0]).filter(n=>!(n in mine))}
+function speakBtns(n){return `<button class="spk" data-say="${esc(n)}" aria-label="Hear ${esc(n)}">▶ Hear it</button>`+(faVoice?`<button class="spk fa3" data-say="${esc(n)}" data-fa="1" aria-label="Hear in Farsi">▶ فارسی</button>`:'')}
+function cardHTML(r,cls){return `<div class="card ${cls}"><span class="stamp yes">LOVE</span><span class="stamp no">PASS</span><div class="fa">${esc(r[1])}</div><div class="en">${esc(r[0])}</div><div class="say">${esc(r[4])}</div><div class="m">${esc(r[2])}</div><div class="tag">${esc(TAG[r[3]])}</div>${cls==='top'?`<div>${speakBtns(r[0])}</div>`:''}</div>`}
+function drawDeck(){
+  const rem=remaining(),deck=$('deck'),done=NAMES.length-rem.length;
+  $('pt').textContent=`${done} of ${NAMES.length} names seen`;
+  $('pb').style.width=(done/NAMES.length*100)+'%';
+  $('undo').disabled=!past.length;
+  if(!rem.length){deck.innerHTML='<div class="empty"><div><h2 style="font:600 28px Fraunces,serif;margin:0 0 8px">You have seen all 200</h2><p>Open Matches to share your code and compare.</p></div></div>';return}
+  deck.innerHTML=(rem[1]?cardHTML(BY[rem[1]],'back'):'')+cardHTML(BY[rem[0]],'top');
+  bindDrag(deck.querySelector('.top'),rem[0]);
+}
+function bindDrag(el,name){
+  let x0=0,y0=0,dx=0,dy=0,down=false;
+  const yes=el.querySelector('.yes'),no=el.querySelector('.no');
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;down=true;x0=e.clientX;y0=e.clientY;el.setPointerCapture(e.pointerId);el.style.transition='none';el.style.cursor='grabbing'});
+  el.addEventListener('pointermove',e=>{if(!down)return;dx=e.clientX-x0;dy=e.clientY-y0;el.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx/18}deg)`;yes.style.opacity=Math.max(0,dx/100);no.style.opacity=Math.max(0,-dx/100)});
+  const up=()=>{if(!down)return;down=false;el.style.cursor='';if(Math.abs(dx)>90)fling(el,name,dx>0?1:0);else{el.style.transition='transform .25s';el.style.transform='';yes.style.opacity=0;no.style.opacity=0}dx=dy=0};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+}
+let busy=false;
+function fling(el,name,v){
+  if(!el||busy)return;busy=true;synth?.cancel();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.style.transition='transform .3s ease-in,opacity .3s';el.querySelector(v?'.yes':'.no').style.opacity=1;
+  el.style.transform=`translate(${v?140:-140}vw,40px) rotate(${v?30:-30}deg)`;el.style.opacity=0;
+  setTimeout(()=>{busy=false;vote(name,v)},reduce?0:220);
+}
+function vote(name,v){mine={...mine,[name]:v};past.push(name);ls.set('namevotes',mine);drawDeck();drawLists()}
+function undo(){const n=past.pop();if(!n)return;const c={...mine};delete c[n];mine=c;ls.set('namevotes',mine);drawDeck();drawLists()}
+function swipeTop(v){const el=document.querySelector('#deck .top'),rem=remaining();if(el&&rem[0])fling(el,rem[0],v)}
+$('yes').addEventListener('click',()=>swipeTop(1));
+$('no').addEventListener('click',()=>swipeTop(0));
+$('undo').addEventListener('click',undo);
+addEventListener('keydown',e=>{if($('v-swipe').hidden||e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')swipeTop(1);else if(e.key==='ArrowLeft')swipeTop(0);else if(e.key===' '){e.preventDefault();const r=remaining()[0];if(r)speak(r)}else if((e.key==='z'&&(e.metaKey||e.ctrlKey))||e.key==='Backspace')undo()});
+
+function tab(t){for(const u of ['swipe','match','mine']){$('t-'+u).setAttribute('aria-selected',u===t);$('v-'+u).hidden=u!==t}}
+for(const t of ['swipe','match','mine'])$('t-'+t).addEventListener('click',()=>tab(t));
+
+function li(n,btn){const r=BY[n];if(!r)return'';return `<li><b>${esc(r[0])}</b><span class="fa2">${esc(r[1])}</span><span class="grow"></span><button data-say="${esc(r[0])}" aria-label="Hear ${esc(r[0])}">▶</button>${btn}<span class="mm">${esc(r[4])} · ${esc(r[2])}</span></li>`}
+function drawLists(){
+  const loves=ORDER.map(i=>NAMES[i][0]).filter(n=>mine[n]===1);
+  $('mycode').textContent=encode();
+  const pl=new Set(partner||[]);
+  const matches=partner?loves.filter(n=>pl.has(n)):[];
+  $('mc').hidden=!matches.length;$('mc').textContent=matches.length;
+  $('mnote').textContent=!partner?'Your matches show up here once you add your partner\'s code.':matches.length?`${matches.length} name${matches.length>1?'s':''} you both love (your partner loved ${pl.size}).`:`No matches yet. Your partner loved ${pl.size} names so far. Keep swiping.`;
+  $('ml').innerHTML=matches.map(n=>li(n,'')).join('');$('ml').hidden=!matches.length;
+  $('yl').innerHTML=loves.length?loves.map(n=>li(n,`<button data-n="${esc(n)}">Change to pass</button>`)).join(''):'<li>No loves yet.</li>';
+  const fresh=matches.filter(n=>!shown.has(n));if(shown.size&&fresh.length)toast(`It's a match: ${fresh[fresh.length-1]}`);
+  matches.forEach(n=>shown.add(n));
+}
+$('yl').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b)return;mine={...mine,[b.dataset.n]:0};ls.set('namevotes',mine);drawLists()});
+function setPartner(code,quiet){const p=decode(code);if(!p){toast('That code does not look right.');return false}partner=p;ls.set('partnerloves',p);shown=new Set();drawLists();if(!quiet)toast(`Partner's code added: ${p.length} loved names`);return true}
+$('pset').addEventListener('click',()=>{if(setPartner($('pcode').value))$('pcode').value=''});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(encode());toast('Code copied')}catch(e){toast('Select the code and copy it')}});
+$('share').addEventListener('click',async()=>{const url=shareURL();if(navigator.share){try{await navigator.share({title:"Our daughter's name",text:'Here are the names I loved. Open this to swipe and see our matches:',url});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('Link copied. Text it to your partner.')}catch(e){toast('Copy the code above instead')}});
+let tt;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
+
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(/n1[A-Za-z0-9_-]+/.test(h)){if(setPartner(h))tab('match');history.replaceState(null,'',location.pathname)}}
+addEventListener('hashchange',fromHash);
+drawDeck();drawLists();fromHash();
+}
+</script>
+</body>
+</html>
