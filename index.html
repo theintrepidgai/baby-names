@@ -37,10 +37,12 @@ main{max-width:560px;margin:auto;padding:16px}
 .tag{margin-top:18px;font-size:13px;font-weight:600;padding:5px 12px;border-radius:14px;background:var(--panel);color:var(--muted)}
 .stamp{position:absolute;top:26px;font:700 26px Inter,sans-serif;padding:4px 14px;border:4px solid;border-radius:10px;opacity:0}
 .stamp.yes{left:22px;color:var(--teal);transform:rotate(-14deg)}
+.stamp.mb{left:50%;bottom:26px;top:auto;transform:translateX(-50%);color:#d89a1c}
 .stamp.no{right:22px;color:var(--rose);transform:rotate(14deg)}
-.ctl{display:flex;justify-content:center;align-items:center;gap:22px;margin:22px 0 8px}
+.ctl{display:flex;justify-content:center;align-items:center;gap:16px;margin:22px 0 8px}
 .ctl button{border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 #no,#yes{width:72px;height:72px;font-size:32px;background:var(--on)}
+#maybe{width:58px;height:58px;font:700 26px Inter,sans-serif;background:var(--on);color:#d89a1c}
 #no{color:var(--rose)}#yes{color:var(--teal)}
 #undo{width:48px;height:48px;font-size:20px;background:rgba(255,255,255,.18);color:var(--on)}
 #undo:disabled{opacity:.35;cursor:default}
@@ -52,10 +54,13 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
 .list{background:var(--card);color:var(--ink);border-radius:22px;padding:6px 0;margin:0;list-style:none}
 .list li{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0}
+.list h3{font:600 16px Inter,sans-serif;margin:0;padding:12px 18px 4px;color:var(--muted)}
 .list b{font:600 22px Fraunces,Georgia,serif}
 .list .fa2{font:600 19px Vazirmatn,sans-serif;color:var(--teal)}
 .list .mm{color:var(--muted);font-size:14px;flex:1 1 100%}
 .list .grow{flex:1}
+.pill{font-size:13px;color:var(--muted);background:var(--panel);padding:4px 10px;border-radius:12px}
+.list button+button{margin-left:6px}
 .list li{flex-wrap:wrap}
 .list button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:transparent;color:var(--muted);font:500 13px Inter,sans-serif;cursor:pointer}
 .box{background:var(--card);color:var(--ink);border-radius:22px;padding:18px;margin-bottom:16px}
@@ -86,26 +91,29 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
 <nav role="tablist">
 <button role="tab" id="t-swipe" aria-selected="true">Swipe</button>
 <button role="tab" id="t-match" aria-selected="false">Matches<span class="n" id="mc" hidden>0</span></button>
-<button role="tab" id="t-mine" aria-selected="false">My loves</button>
+<button role="tab" id="t-mine" aria-selected="false">My picks</button>
 </nav>
 <div id="pick" class="pick" hidden><div class="box"><h2>Who's swiping?</h2><p>Pick your name once on each phone. Your swipes stay private until you both love a name.</p><div class="row"><button class="btn" data-who="parham">Parham</button><button class="btn alt" data-who="vicki">Vicki</button></div></div></div>
 <main id="app">
 <section class="view" id="v-swipe">
 <div id="deck"></div>
 <div class="ctl">
-<button id="no" aria-label="Pass">✕</button>
 <button id="undo" aria-label="Undo last swipe" disabled>↶</button>
+<button id="no" aria-label="Pass">✕</button>
+<button id="maybe" aria-label="Maybe">?</button>
 <button id="yes" aria-label="Love it">♥</button>
 </div>
 <div class="prog"><span id="pt">Loading…</span><div class="bar"><i id="pb" style="width:0"></i></div></div>
-<p class="note" style="text-align:center">Swipe right or press → to love a name, left or ← to pass.</p>
+<p class="note" style="text-align:center">Swipe right (→) to love, left (←) to pass, up (↑) for maybe.</p>
 </section>
 <section class="view" id="v-match" hidden>
 <p class="note" id="mnote">Names you both swiped right on show up here.</p>
 <ul class="list" id="ml"></ul>
+<p class="note" id="bnote" hidden>Worth talking about: you both said maybe, or one loved it and the other said maybe.</p>
+<ul class="list" id="bl" hidden></ul>
 </section>
 <section class="view" id="v-mine" hidden>
-<p class="note">Every name you loved. Vicki only sees a name of yours once you both love it.</p>
+<p class="note">Names you loved or marked maybe. Your partner only sees them once they line up with theirs.</p>
 <ul class="list" id="yl"></ul>
 </section>
 </main>
@@ -130,7 +138,7 @@ const mine=()=>votes[who]||{};
 const voteOf=(p,n)=>{const v=(votes[p]||{})['n'+IDX[n]];return v===undefined?undefined:v};
 
 function remaining(){return ORDER.map(i=>NAMES[i][0]).filter(n=>voteOf(who,n)===undefined)}
-function cardHTML(r,cls){return `<div class="card ${cls}"><span class="stamp yes">LOVE</span><span class="stamp no">PASS</span><div class="fa">${esc(r[1])}</div><div class="en">${esc(r[0])}</div><div class="m">${esc(r[2])}</div><div class="mf" dir="rtl">${esc(r[5])}</div><div class="tag">${esc(TAG[r[3]])}</div></div>`}
+function cardHTML(r,cls){return `<div class="card ${cls}"><span class="stamp yes">LOVE</span><span class="stamp no">PASS</span><span class="stamp mb">MAYBE</span><div class="fa">${esc(r[1])}</div><div class="en">${esc(r[0])}</div><div class="m">${esc(r[2])}</div><div class="mf" dir="rtl">${esc(r[5])}</div><div class="tag">${esc(TAG[r[3]])}</div></div>`}
 function drawDeck(){
   const deck=$('deck');$('undo').disabled=!past.length;
   if(!ready){deck.innerHTML='';$('pt').textContent='Connecting…';return}
@@ -144,18 +152,18 @@ function drawDeck(){
 }
 function bindDrag(el,name){
   let x0=0,y0=0,dx=0,dy=0,down=false;
-  const yes=el.querySelector('.yes'),no=el.querySelector('.no');
+  const yes=el.querySelector('.yes'),no=el.querySelector('.no'),mb=el.querySelector('.mb');
   el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;down=true;x0=e.clientX;y0=e.clientY;el.setPointerCapture(e.pointerId);el.style.transition='none';el.style.cursor='grabbing'});
-  el.addEventListener('pointermove',e=>{if(!down)return;dx=e.clientX-x0;dy=e.clientY-y0;el.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx/18}deg)`;yes.style.opacity=Math.max(0,dx/100);no.style.opacity=Math.max(0,-dx/100)});
-  const up=()=>{if(!down)return;down=false;el.style.cursor='';if(Math.abs(dx)>90)fling(el,name,dx>0?1:0);else{el.style.transition='transform .25s';el.style.transform='';yes.style.opacity=0;no.style.opacity=0}dx=dy=0};
+  el.addEventListener('pointermove',e=>{if(!down)return;dx=e.clientX-x0;dy=e.clientY-y0;const up=-dy>Math.abs(dx);el.style.transform=`translate(${dx}px,${up?dy*.6:dy*.3}px) rotate(${dx/18}deg)`;yes.style.opacity=up?0:Math.max(0,dx/100);no.style.opacity=up?0:Math.max(0,-dx/100);mb.style.opacity=up?Math.max(0,-dy/100):0});
+  const up=()=>{if(!down)return;down=false;el.style.cursor='';if(-dy>90&&-dy>Math.abs(dx))fling(el,name,2);else if(Math.abs(dx)>90)fling(el,name,dx>0?1:0);else{el.style.transition='transform .25s';el.style.transform='';yes.style.opacity=0;no.style.opacity=0;mb.style.opacity=0}dx=dy=0};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
 }
 let busy=false;
 function fling(el,name,v){
   if(!el||busy||!ready)return;busy=true;el.dataset.gone=1;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.style.transition='transform .3s ease-in,opacity .3s';el.querySelector(v?'.yes':'.no').style.opacity=1;
-  el.style.transform=`translate(${v?140:-140}vw,40px) rotate(${v?30:-30}deg)`;el.style.opacity=0;
+  el.style.transition='transform .3s ease-in,opacity .3s';el.querySelector(v===2?'.mb':v?'.yes':'.no').style.opacity=1;
+  el.style.transform=v===2?'translateY(-120vh)':`translate(${v?140:-140}vw,40px) rotate(${v?30:-30}deg)`;el.style.opacity=0;
   setTimeout(()=>{busy=false;setVote(name,v);past.push(name)},reduce?0:220);
 }
 function setVote(name,v){const k='n'+IDX[name];votes[who]={...mine()};if(v===null)delete votes[who][k];else votes[who][k]=v;drawDeck();drawLists();
@@ -164,8 +172,9 @@ function undo(){const n=past.pop();if(n)setVote(n,null)}
 function swipeTop(v){const el=document.querySelector('#deck .top');if(el&&el.dataset.n)fling(el,el.dataset.n,v)}
 $('yes').addEventListener('click',()=>swipeTop(1));
 $('no').addEventListener('click',()=>swipeTop(0));
+$('maybe').addEventListener('click',()=>swipeTop(2));
 $('undo').addEventListener('click',undo);
-addEventListener('keydown',e=>{if($('v-swipe').hidden||$('app').hidden||e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')swipeTop(1);else if(e.key==='ArrowLeft')swipeTop(0);else if((e.key==='z'&&(e.metaKey||e.ctrlKey))||e.key==='Backspace')undo()});
+addEventListener('keydown',e=>{if($('v-swipe').hidden||$('app').hidden||e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')swipeTop(1);else if(e.key==='ArrowLeft')swipeTop(0);else if(e.key==='ArrowUp'){e.preventDefault();swipeTop(2)}else if((e.key==='z'&&(e.metaKey||e.ctrlKey))||e.key==='Backspace')undo()});
 
 function tab(t){for(const u of ['swipe','match','mine']){$('t-'+u).setAttribute('aria-selected',u===t);$('v-'+u).hidden=u!==t}}
 for(const t of ['swipe','match','mine'])$('t-'+t).addEventListener('click',()=>tab(t));
@@ -174,17 +183,22 @@ function li(n,btn){const r=BY[n];if(!r)return'';return `<li><b>${esc(r[0])}</b><
 function drawLists(){
   if(!ready||!who)return;
   const o=other(),all=ORDER.map(i=>NAMES[i][0]);
-  const loves=all.filter(n=>voteOf(who,n)===1);
+  const loves=all.filter(n=>voteOf(who,n)===1),maybes=all.filter(n=>voteOf(who,n)===2);
   const matches=loves.filter(n=>voteOf(o,n)===1);
+  const ok=v=>v===1||v===2;
+  const both=all.filter(n=>ok(voteOf(who,n))&&ok(voteOf(o,n))&&!(voteOf(who,n)===1&&voteOf(o,n)===1));
   const oSeen=Object.keys(votes[o]||{}).length;
-  $('mc').hidden=!matches.length;$('mc').textContent=matches.length;
-  $('mnote').textContent=(matches.length?`${matches.length} name${matches.length>1?'s':''} you both love. `:'No matches yet. ')+(oSeen?`${PEOPLE[o]} has seen ${oSeen} of ${NAMES.length}.`:`${PEOPLE[o]} hasn't started swiping yet.`);
+  $('mc').hidden=!(matches.length+both.length);$('mc').textContent=matches.length+both.length;
+  $('mnote').textContent=(matches.length?`${matches.length} name${matches.length>1?'s':''} you both love. `:'No names you both love yet. ')+(oSeen?`${PEOPLE[o]} has seen ${oSeen} of ${NAMES.length}.`:`${PEOPLE[o]} hasn't started swiping yet.`);
   $('ml').innerHTML=matches.map(n=>li(n,'')).join('');$('ml').hidden=!matches.length;
-  $('yl').innerHTML=loves.length?loves.map(n=>li(n,`<button data-n="${esc(n)}">Change to pass</button>`)).join(''):'<li>No loves yet.</li>';
+  $('bl').innerHTML=both.map(n=>li(n,`<span class="pill">${voteOf(who,n)===1?'You ♥':'You ?'} · ${voteOf(o,n)===1?PEOPLE[o]+' ♥':PEOPLE[o]+' ?'}</span>`)).join('');
+  $('bl').hidden=$('bnote').hidden=!both.length;
+  const sec=(h,arr,btns)=>arr.length?`<h3>${h}</h3>`+arr.map(n=>li(n,btns(n))).join(''):'';
+  $('yl').innerHTML=(loves.length||maybes.length)?sec('Loved',loves,n=>`<button data-n="${esc(n)}" data-v="2">Maybe</button><button data-n="${esc(n)}" data-v="0">Pass</button>`)+sec('Maybe',maybes,n=>`<button data-n="${esc(n)}" data-v="1">Love</button><button data-n="${esc(n)}" data-v="0">Pass</button>`):'<li>Nothing yet.</li>';
   if(shown){const fresh=matches.filter(n=>!shown.has(n));if(fresh.length)toast(`It's a match: ${fresh[fresh.length-1]}!`)}
   shown=new Set(matches);
 }
-$('yl').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)setVote(b.dataset.n,0)});
+$('yl').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)setVote(b.dataset.n,+b.dataset.v)});
 let tt;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
 
 function choose(w){who=w;ls.set('who',w);shown=null;past=[];show()}
